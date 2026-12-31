@@ -126,11 +126,11 @@ public class TaskTrackerService
             description);
     }
 
-    // Find task by ID
+    // Find task by ID (repository search)
     public TaskItem? FindById(int id) =>
         _repository.GetById(id);
 
-    // Search tasks
+    // Manual Linear Search
     public IReadOnlyList<TaskItem> SearchTasks(string searchTerm)
     {
         searchTerm = searchTerm?.Trim() ?? "";
@@ -138,16 +138,48 @@ public class TaskTrackerService
         if (searchTerm.Length == 0)
             return _repository.GetAll();
 
-        return _repository.GetAll()
-            .Where(t =>
-                t.Title.Contains(searchTerm,
-                    StringComparison.OrdinalIgnoreCase)
-                || t.Description.Contains(searchTerm,
-                    StringComparison.OrdinalIgnoreCase)
-                || t.Assignee.Contains(searchTerm,
-                    StringComparison.OrdinalIgnoreCase))
+        var results = new List<TaskItem>();
+
+        foreach (TaskItem task in _repository.GetAll())
+        {
+            if (task.Title.Contains(
+                    searchTerm, StringComparison.OrdinalIgnoreCase)
+                || task.Description.Contains(
+                    searchTerm, StringComparison.OrdinalIgnoreCase)
+                || task.Assignee.Contains(
+                    searchTerm, StringComparison.OrdinalIgnoreCase))
+            {
+                results.Add(task);
+            }
+        }
+
+        return results.OrderBy(t => t.Id).ToList();
+    }
+
+    // Manual Binary Search by ID
+    public TaskItem? BinarySearchById(int id)
+    {
+        List<TaskItem> sorted = _repository.GetAll()
             .OrderBy(t => t.Id)
             .ToList();
+
+        int left = 0;
+        int right = sorted.Count - 1;
+
+        while (left <= right)
+        {
+            int mid = left + (right - left) / 2;
+
+            if (sorted[mid].Id == id)
+                return sorted[mid];
+
+            if (sorted[mid].Id < id)
+                left = mid + 1;
+            else
+                right = mid - 1;
+        }
+
+        return null;
     }
 
     // Update task status
@@ -169,19 +201,77 @@ public class TaskTrackerService
             $"Task {task.Id} status changed from {oldStatus} to {newStatus}.");
     }
 
-    // Sort by priority
+    // Sort by priority using LINQ
     public IReadOnlyList<TaskItem> SortByPriority() =>
         _repository.GetAll()
             .OrderByDescending(t => t.Priority)
             .ThenBy(t => t.DueDate)
             .ToList();
 
-    // Sort by deadline
+    // Sort by deadline using LINQ
     public IReadOnlyList<TaskItem> SortByDeadline() =>
         _repository.GetAll()
             .OrderBy(t => t.DueDate)
             .ThenByDescending(t => t.Priority)
             .ToList();
+
+    // Manual Bubble Sort by Priority
+    public IReadOnlyList<TaskItem> SortByPriorityBubbleSort()
+    {
+        List<TaskItem> tasks = _repository.GetAll().ToList();
+
+        for (int i = 0; i < tasks.Count - 1; i++)
+        {
+            bool swapped = false;
+
+            for (int j = 0; j < tasks.Count - i - 1; j++)
+            {
+                if (tasks[j].Priority < tasks[j + 1].Priority
+                    || (tasks[j].Priority == tasks[j + 1].Priority
+                        && tasks[j].DueDate > tasks[j + 1].DueDate))
+                {
+                    (tasks[j], tasks[j + 1]) =
+                        (tasks[j + 1], tasks[j]);
+
+                    swapped = true;
+                }
+            }
+
+            if (!swapped)
+                break;
+        }
+
+        return tasks;
+    }
+
+    // Manual Bubble Sort by Deadline
+    public IReadOnlyList<TaskItem> SortByDeadlineBubbleSort()
+    {
+        List<TaskItem> tasks = _repository.GetAll().ToList();
+
+        for (int i = 0; i < tasks.Count - 1; i++)
+        {
+            bool swapped = false;
+
+            for (int j = 0; j < tasks.Count - i - 1; j++)
+            {
+                if (tasks[j].DueDate > tasks[j + 1].DueDate
+                    || (tasks[j].DueDate == tasks[j + 1].DueDate
+                        && tasks[j].Priority < tasks[j + 1].Priority))
+                {
+                    (tasks[j], tasks[j + 1]) =
+                        (tasks[j + 1], tasks[j]);
+
+                    swapped = true;
+                }
+            }
+
+            if (!swapped)
+                break;
+        }
+
+        return tasks;
+    }
 
     // Export task report
     public string ExportTaskReport(

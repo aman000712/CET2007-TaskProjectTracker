@@ -43,6 +43,9 @@ internal class Program
             Console.WriteLine("5. Sort by priority");
             Console.WriteLine("6. Sort by deadline");
             Console.WriteLine("7. Export overdue/upcoming report");
+            Console.WriteLine("8. Search task by ID (Binary Search)");
+            Console.WriteLine("9. Sort by priority (Bubble Sort)");
+            Console.WriteLine("10. Sort by deadline (Bubble Sort)");
             Console.WriteLine("0. Exit");
             Console.Write("Choose: ");
 
@@ -142,6 +145,33 @@ internal class Program
 
                         Console.WriteLine(
                             $"Report exported to: {reportPath}");
+                        break;
+
+                    // Binary Search by ID
+                    case "8":
+                        int searchId = ReadIntInRange(
+                            "Task ID: ", 1, int.MaxValue);
+
+                        TaskItem? found = service.BinarySearchById(searchId);
+
+                        if (found != null)
+                        {
+                            Console.WriteLine(found.GetSummary());
+                        }
+                        else
+                        {
+                            Console.WriteLine("Task not found.");
+                        }
+                        break;
+
+                    // Bubble Sort by Priority
+                    case "9":
+                        PrintTasks(service.SortByPriorityBubbleSort());
+                        break;
+
+                    // Bubble Sort by Deadline
+                    case "10":
+                        PrintTasks(service.SortByDeadlineBubbleSort());
                         break;
 
                     case "0":
