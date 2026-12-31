@@ -1,4 +1,6 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
+
 
 namespace TaskProjectTracker;
 
@@ -6,7 +8,7 @@ public class JsonTaskRepository : ITaskRepository
 {
     private readonly string _filePath;
     private readonly List<TaskItem> _tasks;
-    private readonly JsonSerializerOptions _options = new() { WriteIndented = true };
+    private readonly JsonSerializerOptions _options = new() { WriteIndented = true, Converters = { new JsonStringEnumConverter() } };
 
     public JsonTaskRepository(string filePath)
     {
@@ -18,7 +20,24 @@ public class JsonTaskRepository : ITaskRepository
         if (File.Exists(_filePath))
         {
             string json = File.ReadAllText(_filePath);
-            _tasks = JsonSerializer.Deserialize<List<TaskItem>>(json) ?? new List<TaskItem>();
+            if (string.IsNullOrWhiteSpace(json) )
+            {
+                _tasks = new List<TaskItem>();
+                Save();
+
+            }
+            else
+            {
+                try
+                {
+                    _tasks = JsonSerializer.Deserialize<List<TaskItem>>(json, _options) ?? new List<TaskItem>();
+
+                }
+                catch(JsonException ex)
+                {
+                    throw new InvalidDataException($"Task data file '{_filePath}' contains invalid JSON and could not be loaded.", ex);
+                }
+            }
         }
         else
         {

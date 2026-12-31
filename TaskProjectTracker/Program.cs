@@ -1,3 +1,4 @@
+
 namespace TaskProjectTracker;
 
 internal class Program
@@ -5,10 +6,31 @@ internal class Program
     private static void Main()
     {
         string dataFolder = Path.Combine(AppContext.BaseDirectory, "Data");
-        var repository = new JsonTaskRepository(Path.Combine(dataFolder, "tasks.json"));
-        var logger = new ActionLogger(Path.Combine(dataFolder, "activity.log"));
-        var service = new TaskTrackerService(repository, logger);
 
+        TaskTrackerService service;
+
+        // 1. Startup exception handling
+        try
+        {
+            var repository = new JsonTaskRepository(
+                Path.Combine(dataFolder, "tasks.json"));
+
+            var logger = new ActionLogger(
+                Path.Combine(dataFolder, "activity.log"));
+
+            service = new TaskTrackerService(repository, logger);
+        }
+        catch (Exception ex) when (
+            ex is InvalidDataException
+            or System.Text.Json.JsonException
+            or IOException
+            or UnauthorizedAccessException)
+        {
+            Console.WriteLine($"Startup error: {ex.Message}");
+            return;
+        }
+
+        // 2. Main application loop
         while (true)
         {
             Console.WriteLine("\n=== TASK & PROJECT TRACKER ===");
@@ -29,25 +51,34 @@ internal class Program
                     case "1":
                         Console.Write("Task title: ");
                         string title = Console.ReadLine() ?? "";
+
                         Console.Write("Description: ");
                         string description = Console.ReadLine() ?? "";
+
                         Console.Write("Due date (yyyy-MM-dd): ");
                         DateTime dueDate = DateTime.Parse(Console.ReadLine() ?? "");
+
                         Console.WriteLine("Priority: 1=Low, 2=Medium, 3=High, 4=Critical");
                         Console.Write("Choose priority: ");
                         TaskPriority priority = (TaskPriority)int.Parse(Console.ReadLine() ?? "");
+
                         Console.Write("Assignee: ");
                         string assignee = Console.ReadLine() ?? "";
-                        TaskItem created = service.CreateTask(title, dueDate, priority, assignee, description);
+
+                        TaskItem created = service.CreateTask(
+                            title, dueDate, priority, assignee, description);
+
                         Console.WriteLine($"Task created successfully. ID: {created.Id}");
                         break;
 
                     case "2":
                         Console.Write("Task ID: ");
                         int taskId = int.Parse(Console.ReadLine() ?? "");
+
                         Console.WriteLine("Status: 0=ToDo, 1=InProgress, 2=Done");
                         Console.Write("Choose status: ");
                         TaskState status = (TaskState)int.Parse(Console.ReadLine() ?? "");
+
                         service.UpdateStatus(taskId, status);
                         Console.WriteLine("Task status updated.");
                         break;
@@ -83,8 +114,17 @@ internal class Program
                         break;
                 }
             }
-            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException
-                                      or KeyNotFoundException or FormatException or IOException)
+            // 3. Menu operation exception handling
+            catch (Exception ex) when (
+                ex is ArgumentException
+                or InvalidOperationException
+                or KeyNotFoundException
+                or FormatException
+                or IOException
+                or InvalidDataException
+                or System.Text.Json.JsonException
+                or UnauthorizedAccessException
+                or OverflowException)
             {
                 Console.WriteLine($"Error: {ex.Message}");
             }
@@ -94,6 +134,7 @@ internal class Program
     private static void PrintTasks(IEnumerable<TaskItem> tasks)
     {
         List<TaskItem> items = tasks.ToList();
+
         if (items.Count == 0)
         {
             Console.WriteLine("No tasks found.");
@@ -102,7 +143,8 @@ internal class Program
 
         foreach (TaskItem task in items)
         {
-            Console.WriteLine($"ID: {task.Id} | {task.Title} | Due: {task.DueDate:yyyy-MM-dd} | " +
+            Console.WriteLine(
+                $"ID: {task.Id} | {task.Title} | Due: {task.DueDate:yyyy-MM-dd} | " +
                 $"Priority: {task.Priority} | Assignee: {task.Assignee} | Status: {task.Status}");
         }
     }
