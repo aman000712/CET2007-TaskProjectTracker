@@ -1,0 +1,27 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 18
+VisualStudioVersion = 18.13.12514.329 stable
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TaskProjectTracker", "TaskProjectTracker\TaskProjectTracker.csproj", "{3C92C3F1-1A2B-4B43-9D34-1F3D75C9A001}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TaskProjectTracker.Tests", "TaskProjectTracker.Tests\TaskProjectTracker.Tests.csproj", "{4D92C3F1-1A2B-4B43-9D34-1F3D75C9A002}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{3C92C3F1-1A2B-4B43-9D34-1F3D75C9A001}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3C92C3F1-1A2B-4B43-9D34-1F3D75C9A001}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3C92C3F1-1A2B-4B43-9D34-1F3D75C9A001}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3C92C3F1-1A2B-4B43-9D34-1F3D75C9A001}.Release|Any CPU.Build.0 = Release|Any CPU
+		{4D92C3F1-1A2B-4B43-9D34-1F3D75C9A002}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4D92C3F1-1A2B-4B43-9D34-1F3D75C9A002}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4D92C3F1-1A2B-4B43-9D34-1F3D75C9A002}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4D92C3F1-1A2B-4B43-9D34-1F3D75C9A002}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal
