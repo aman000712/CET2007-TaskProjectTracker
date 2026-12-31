@@ -1,3 +1,4 @@
+
 namespace TaskProjectTracker;
 
 public class TaskTrackerService
@@ -5,48 +6,151 @@ public class TaskTrackerService
     private readonly ITaskRepository _repository;
     private readonly ActionLogger _logger;
 
-    public TaskTrackerService(ITaskRepository repository, ActionLogger logger)
+    public TaskTrackerService(
+        ITaskRepository repository,
+        ActionLogger logger)
     {
         _repository = repository;
         _logger = logger;
     }
 
-    public TaskItem CreateTask(string title, DateTime dueDate,
-        TaskPriority priority, string assignee, string description = "")
+    // Shared validation helper
+    private static void ValidateTask(
+        string title,
+        DateTime dueDate,
+        TaskPriority priority,
+        string assignee)
+    {
+        if (string.IsNullOrWhiteSpace(title))
+            throw new ArgumentException(
+                "Task title cannot be empty.", nameof(title));
+
+        if (string.IsNullOrWhiteSpace(assignee))
+            throw new ArgumentException(
+                "Assignee cannot be empty.", nameof(assignee));
+
+        if (!Enum.IsDefined(priority))
+            throw new ArgumentOutOfRangeException(nameof(priority));
+
+        if (dueDate == default)
+            throw new ArgumentException(
+                "A valid due date is required.", nameof(dueDate));
+    }
+
+    // Create Bug Task
+    public TaskItem CreateBugTask(
+        string title,
+        DateTime dueDate,
+        TaskPriority priority,
+        string assignee,
+        string severity = "Medium",
+        string description = "")
+    {
+        title = title?.Trim() ?? "";
+        assignee = assignee?.Trim() ?? "";
+        severity = severity?.Trim() ?? "";
+
+        ValidateTask(title, dueDate, priority, assignee);
+
+        if (string.IsNullOrWhiteSpace(severity))
+            throw new ArgumentException(
+                "Severity cannot be empty.", nameof(severity));
+
+        int nextId = _repository.GetAll()
+            .Select(t => t.Id)
+            .DefaultIfEmpty(0)
+            .Max() + 1;
+
+        var task = new BugTask(
+            nextId, title, dueDate, priority,
+            assignee, severity, description);
+
+        _repository.Add(task);
+
+        _logger.Log(
+            $"Created task {task.Id} (Bug): {task.Title}.");
+
+        return task;
+    }
+
+    // Create Feature Task
+    public TaskItem CreateFeatureTask(
+        string title,
+        DateTime dueDate,
+        TaskPriority priority,
+        string assignee,
+        int estimatedHours = 1,
+        string description = "")
     {
         title = title?.Trim() ?? "";
         assignee = assignee?.Trim() ?? "";
 
-        if (string.IsNullOrWhiteSpace(title))
-            throw new ArgumentException("Task title cannot be empty.", nameof(title));
-        if (string.IsNullOrWhiteSpace(assignee))
-            throw new ArgumentException("Assignee cannot be empty.", nameof(assignee));
-        if (!Enum.IsDefined(priority))
-            throw new ArgumentOutOfRangeException(nameof(priority));
-        if (dueDate == default)
-            throw new ArgumentException("A valid due date is required.", nameof(dueDate));
+        ValidateTask(title, dueDate, priority, assignee);
 
-        int nextId = _repository.GetAll().Select(t => t.Id).DefaultIfEmpty(0).Max() + 1;
-        var task = new TaskItem(nextId, title, dueDate, priority, assignee, description);
+        if (estimatedHours <= 0)
+            throw new ArgumentOutOfRangeException(
+                nameof(estimatedHours),
+                "Estimated hours must be greater than zero.");
+
+        int nextId = _repository.GetAll()
+            .Select(t => t.Id)
+            .DefaultIfEmpty(0)
+            .Max() + 1;
+
+        var task = new FeatureTask(
+            nextId, title, dueDate, priority,
+            assignee, estimatedHours, description);
+
         _repository.Add(task);
-        _logger.Log($"Created task {task.Id}: {task.Title}.");
+
+        _logger.Log(
+            $"Created task {task.Id} (Feature): {task.Title}.");
+
         return task;
     }
 
-    public TaskItem? FindById(int id) => _repository.GetById(id);
+    // Keep old CreateTask for backward compatibility
+    public TaskItem CreateTask(
+        string title,
+        DateTime dueDate,
+        TaskPriority priority,
+        string assignee,
+        string description = "")
+    {
+        return CreateFeatureTask(
+            title,
+            dueDate,
+            priority,
+            assignee,
+            1,
+            description);
+    }
 
+    // Find task by ID
+    public TaskItem? FindById(int id) =>
+        _repository.GetById(id);
+
+    // Search tasks
     public IReadOnlyList<TaskItem> SearchTasks(string searchTerm)
     {
         searchTerm = searchTerm?.Trim() ?? "";
-        if (searchTerm.Length == 0) return _repository.GetAll();
+
+        if (searchTerm.Length == 0)
+            return _repository.GetAll();
 
         return _repository.GetAll()
-            .Where(t => t.Title.Contains(searchTerm, StringComparison.OrdinalIgnoreCase)
-                     || t.Description.Contains(searchTerm, StringComparison.OrdinalIgnoreCase)
-                     || t.Assignee.Contains(searchTerm, StringComparison.OrdinalIgnoreCase))
-            .OrderBy(t => t.Id).ToList();
+            .Where(t =>
+                t.Title.Contains(searchTerm,
+                    StringComparison.OrdinalIgnoreCase)
+                || t.Description.Contains(searchTerm,
+                    StringComparison.OrdinalIgnoreCase)
+                || t.Assignee.Contains(searchTerm,
+                    StringComparison.OrdinalIgnoreCase))
+            .OrderBy(t => t.Id)
+            .ToList();
     }
 
+    // Update task status
     public void UpdateStatus(int taskId, TaskState newStatus)
     {
         if (!Enum.IsDefined(newStatus))
@@ -56,38 +160,59 @@ public class TaskTrackerService
             ?? throw new KeyNotFoundException("Task not found.");
 
         TaskState oldStatus = task.Status;
+
         task.Status = newStatus;
+
         _repository.Update(task);
-        _logger.Log($"Task {task.Id} status changed from {oldStatus} to {newStatus}.");
+
+        _logger.Log(
+            $"Task {task.Id} status changed from {oldStatus} to {newStatus}.");
     }
 
+    // Sort by priority
     public IReadOnlyList<TaskItem> SortByPriority() =>
         _repository.GetAll()
             .OrderByDescending(t => t.Priority)
-            .ThenBy(t => t.DueDate).ToList();
+            .ThenBy(t => t.DueDate)
+            .ToList();
 
+    // Sort by deadline
     public IReadOnlyList<TaskItem> SortByDeadline() =>
         _repository.GetAll()
             .OrderBy(t => t.DueDate)
-            .ThenByDescending(t => t.Priority).ToList();
+            .ThenByDescending(t => t.Priority)
+            .ToList();
 
-    public string ExportTaskReport(string filePath, DateTime today, int upcomingWithinDays = 7)
+    // Export task report
+    public string ExportTaskReport(
+        string filePath,
+        DateTime today,
+        int upcomingWithinDays = 7)
     {
         if (upcomingWithinDays < 0)
-            throw new ArgumentOutOfRangeException(nameof(upcomingWithinDays));
+            throw new ArgumentOutOfRangeException(
+                nameof(upcomingWithinDays));
 
         DateTime currentDate = today.Date;
-        DateTime upcomingLimit = currentDate.AddDays(upcomingWithinDays);
+        DateTime upcomingLimit =
+            currentDate.AddDays(upcomingWithinDays);
 
-        List<TaskItem> overdue = _repository.GetAll()
-            .Where(t => t.Status != TaskState.Done && t.DueDate.Date < currentDate)
-            .OrderBy(t => t.DueDate).ToList();
+        IReadOnlyList<TaskItem> allTasks = _repository.GetAll();
 
-        List<TaskItem> upcoming = _repository.GetAll()
-            .Where(t => t.Status != TaskState.Done
-                     && t.DueDate.Date >= currentDate
-                     && t.DueDate.Date <= upcomingLimit)
-            .OrderBy(t => t.DueDate).ToList();
+        List<TaskItem> overdue = allTasks
+            .Where(t =>
+                t.Status != TaskState.Done
+                && t.DueDate.Date < currentDate)
+            .OrderBy(t => t.DueDate)
+            .ToList();
+
+        List<TaskItem> upcoming = allTasks
+            .Where(t =>
+                t.Status != TaskState.Done
+                && t.DueDate.Date >= currentDate
+                && t.DueDate.Date <= upcomingLimit)
+            .OrderBy(t => t.DueDate)
+            .ToList();
 
         var lines = new List<string>
         {
@@ -97,24 +222,34 @@ public class TaskTrackerService
             $"OVERDUE TASKS ({overdue.Count})"
         };
 
-        lines.AddRange(overdue.Select(FormatTask));
-        lines.Add("");
-        lines.Add($"UPCOMING TASKS - NEXT {upcomingWithinDays} DAYS ({upcoming.Count})");
-        lines.AddRange(upcoming.Select(FormatTask));
+        lines.AddRange(overdue.Select(t => t.GetSummary()));
 
-        string report = string.Join(Environment.NewLine, lines);
+        lines.Add("");
+
+        lines.Add(
+            $"UPCOMING TASKS - NEXT {upcomingWithinDays} DAYS ({upcoming.Count})");
+
+        lines.AddRange(upcoming.Select(t => t.GetSummary()));
+
+        string report = string.Join(
+            Environment.NewLine, lines);
+
         string? directory = Path.GetDirectoryName(filePath);
+
         if (!string.IsNullOrWhiteSpace(directory))
             Directory.CreateDirectory(directory);
+
         File.WriteAllText(filePath, report);
-        _logger.Log($"Exported task report to {filePath}.");
+
+        _logger.Log(
+            $"Exported task report to {filePath}.");
+
         return report;
     }
 
+    // Get all tasks
     public IReadOnlyList<TaskItem> GetAllTasks() =>
-        _repository.GetAll().OrderBy(t => t.Id).ToList();
-
-    private static string FormatTask(TaskItem task) =>
-        $"ID: {task.Id} | {task.Title} | Due: {task.DueDate:yyyy-MM-dd} | " +
-        $"Priority: {task.Priority} | Assignee: {task.Assignee} | Status: {task.Status}";
+        _repository.GetAll()
+            .OrderBy(t => t.Id)
+            .ToList();
 }

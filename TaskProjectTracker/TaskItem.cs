@@ -1,3 +1,6 @@
+
+using System.Text.Json.Serialization;
+
 namespace TaskProjectTracker;
 
 public enum TaskPriority
@@ -15,7 +18,10 @@ public enum TaskState
     Done
 }
 
-public class TaskItem
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "taskType")]
+[JsonDerivedType(typeof(BugTask), "bug")]
+[JsonDerivedType(typeof(FeatureTask), "feature")]
+public abstract class TaskItem
 {
     public int Id { get; set; }
     public string Title { get; set; } = "";
@@ -25,10 +31,16 @@ public class TaskItem
     public string Assignee { get; set; } = "";
     public TaskState Status { get; set; } = TaskState.ToDo;
 
-    public TaskItem() { }
+    // Protected constructors
+    protected TaskItem() { }
 
-    public TaskItem(int id, string title, DateTime dueDate,
-        TaskPriority priority, string assignee, string description = "")
+    protected TaskItem(
+        int id,
+        string title,
+        DateTime dueDate,
+        TaskPriority priority,
+        string assignee,
+        string description = "")
     {
         Id = id;
         Title = title;
@@ -38,4 +50,16 @@ public class TaskItem
         Description = description;
         Status = TaskState.ToDo;
     }
+
+    // Shared formatting for child classes
+    protected string FormatBase()
+    {
+        return $"ID: {Id} | {Title} | Due: {DueDate:yyyy-MM-dd} | " +
+               $"Priority: {Priority} | Assignee: {Assignee} | Status: {Status}";
+    }
+
+    // Abstract methods
+    public abstract string GetSummary();
+
+    public abstract TaskItem Clone();
 }

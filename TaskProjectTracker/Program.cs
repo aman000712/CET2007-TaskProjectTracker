@@ -67,8 +67,32 @@ internal class Program
 
                         string assignee = ReadRequiredString("Assignee: ");
 
-                        TaskItem created = service.CreateTask(
-                            title, dueDate, priority, assignee, description);
+                        // Select task type
+                        Console.WriteLine("Task type: 1=Bug, 2=Feature");
+
+                        int taskType = ReadIntInRange(
+                            "Choose task type (1-2): ", 1, 2);
+
+                        TaskItem created;
+
+                        if (taskType == 1)
+                        {
+                            string severity = ReadRequiredString(
+                                "Severity (Low/Medium/High/Critical): ");
+
+                            created = service.CreateBugTask(
+                                title, dueDate, priority,
+                                assignee, severity, description);
+                        }
+                        else
+                        {
+                            int estimatedHours = ReadIntInRange(
+                                "Estimated hours: ", 1, 1000);
+
+                            created = service.CreateFeatureTask(
+                                title, dueDate, priority,
+                                assignee, estimatedHours, description);
+                        }
 
                         Console.WriteLine(
                             $"Task created successfully. ID: {created.Id}");
@@ -144,7 +168,7 @@ internal class Program
         }
     }
 
-    // Display all tasks
+    // Display all tasks using polymorphism
     private static void PrintTasks(IEnumerable<TaskItem> tasks)
     {
         List<TaskItem> items = tasks.ToList();
@@ -157,9 +181,7 @@ internal class Program
 
         foreach (TaskItem task in items)
         {
-            Console.WriteLine(
-                $"ID: {task.Id} | {task.Title} | Due: {task.DueDate:yyyy-MM-dd} | " +
-                $"Priority: {task.Priority} | Assignee: {task.Assignee} | Status: {task.Status}");
+            Console.WriteLine(task.GetSummary());
         }
     }
 
