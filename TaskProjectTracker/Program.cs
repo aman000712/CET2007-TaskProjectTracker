@@ -1,4 +1,6 @@
 
+using System.Globalization;
+
 namespace TaskProjectTracker;
 
 internal class Program
@@ -49,43 +51,50 @@ internal class Program
                 switch (Console.ReadLine())
                 {
                     case "1":
-                        Console.Write("Task title: ");
-                        string title = Console.ReadLine() ?? "";
+                        string title = ReadRequiredString("Task title: ");
 
                         Console.Write("Description: ");
                         string description = Console.ReadLine() ?? "";
 
-                        Console.Write("Due date (yyyy-MM-dd): ");
-                        DateTime dueDate = DateTime.Parse(Console.ReadLine() ?? "");
+                        DateTime dueDate = ReadExactDate(
+                            "Due date (yyyy-MM-dd): ");
 
-                        Console.WriteLine("Priority: 1=Low, 2=Medium, 3=High, 4=Critical");
-                        Console.Write("Choose priority: ");
-                        TaskPriority priority = (TaskPriority)int.Parse(Console.ReadLine() ?? "");
+                        Console.WriteLine(
+                            "Priority: 1=Low, 2=Medium, 3=High, 4=Critical");
 
-                        Console.Write("Assignee: ");
-                        string assignee = Console.ReadLine() ?? "";
+                        TaskPriority priority = (TaskPriority)ReadIntInRange(
+                            "Choose priority (1-4): ", 1, 4);
+
+                        string assignee = ReadRequiredString("Assignee: ");
 
                         TaskItem created = service.CreateTask(
                             title, dueDate, priority, assignee, description);
 
-                        Console.WriteLine($"Task created successfully. ID: {created.Id}");
+                        Console.WriteLine(
+                            $"Task created successfully. ID: {created.Id}");
                         break;
 
                     case "2":
-                        Console.Write("Task ID: ");
-                        int taskId = int.Parse(Console.ReadLine() ?? "");
+                        int taskId = ReadIntInRange(
+                            "Task ID: ", 1, int.MaxValue);
 
-                        Console.WriteLine("Status: 0=ToDo, 1=InProgress, 2=Done");
-                        Console.Write("Choose status: ");
-                        TaskState status = (TaskState)int.Parse(Console.ReadLine() ?? "");
+                        Console.WriteLine(
+                            "Status: 0=ToDo, 1=InProgress, 2=Done");
+
+                        TaskState status = (TaskState)ReadIntInRange(
+                            "Choose status (0-2): ", 0, 2);
 
                         service.UpdateStatus(taskId, status);
+
                         Console.WriteLine("Task status updated.");
                         break;
 
                     case "3":
-                        Console.Write("Search title, description or assignee: ");
-                        PrintTasks(service.SearchTasks(Console.ReadLine() ?? ""));
+                        Console.Write(
+                            "Search title, description or assignee: ");
+
+                        PrintTasks(
+                            service.SearchTasks(Console.ReadLine() ?? ""));
                         break;
 
                     case "4":
@@ -101,9 +110,14 @@ internal class Program
                         break;
 
                     case "7":
-                        string reportPath = Path.Combine(dataFolder, "task-report.txt");
-                        service.ExportTaskReport(reportPath, DateTime.Today);
-                        Console.WriteLine($"Report exported to: {reportPath}");
+                        string reportPath = Path.Combine(
+                            dataFolder, "task-report.txt");
+
+                        service.ExportTaskReport(
+                            reportPath, DateTime.Today);
+
+                        Console.WriteLine(
+                            $"Report exported to: {reportPath}");
                         break;
 
                     case "0":
@@ -114,7 +128,6 @@ internal class Program
                         break;
                 }
             }
-            // 3. Menu operation exception handling
             catch (Exception ex) when (
                 ex is ArgumentException
                 or InvalidOperationException
@@ -131,6 +144,7 @@ internal class Program
         }
     }
 
+    // Display all tasks
     private static void PrintTasks(IEnumerable<TaskItem> tasks)
     {
         List<TaskItem> items = tasks.ToList();
@@ -146,6 +160,71 @@ internal class Program
             Console.WriteLine(
                 $"ID: {task.Id} | {task.Title} | Due: {task.DueDate:yyyy-MM-dd} | " +
                 $"Priority: {task.Priority} | Assignee: {task.Assignee} | Status: {task.Status}");
+        }
+    }
+
+    // 3. Read a required string
+    private static string ReadRequiredString(string prompt)
+    {
+        while (true)
+        {
+            Console.Write(prompt);
+
+            string input = Console.ReadLine()?.Trim() ?? "";
+
+            if (!string.IsNullOrWhiteSpace(input))
+            {
+                return input;
+            }
+
+            Console.WriteLine(
+                "Value cannot be empty. Please try again.");
+        }
+    }
+
+    // 4. Read and validate an exact date
+    private static DateTime ReadExactDate(string prompt)
+    {
+        while (true)
+        {
+            Console.Write(prompt);
+
+            string input = Console.ReadLine() ?? "";
+
+            if (DateTime.TryParseExact(
+                input,
+                "yyyy-MM-dd",
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.None,
+                out DateTime date))
+            {
+                return date;
+            }
+
+            Console.WriteLine(
+                "Invalid date. Please use yyyy-MM-dd (e.g., 2026-12-31).");
+        }
+    }
+
+    // 5. Read and validate an integer within a range
+    private static int ReadIntInRange(
+        string prompt, int min, int max)
+    {
+        while (true)
+        {
+            Console.Write(prompt);
+
+            string input = Console.ReadLine() ?? "";
+
+            if (int.TryParse(input, out int value)
+                && value >= min
+                && value <= max)
+            {
+                return value;
+            }
+
+            Console.WriteLine(
+                $"Please enter a whole number between {min} and {max}.");
         }
     }
 }
