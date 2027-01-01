@@ -1,6 +1,10 @@
 ﻿
 namespace TaskProjectTracker;
 
+/// <summary>
+/// Represents a feature development task with an estimated number of working hours.
+/// Inherits common task properties and behaviour from TaskItem.
+/// </summary>
 public class FeatureTask : TaskItem
 {
     // 1. Property
@@ -10,6 +14,10 @@ public class FeatureTask : TaskItem
     public FeatureTask() { }
 
     // 3. Full constructor
+
+    /// <summary>
+    /// Initializes a feature task with the specified details and estimated hours.
+    /// </summary>
     public FeatureTask(
         int id,
         string title,
@@ -24,12 +32,20 @@ public class FeatureTask : TaskItem
     }
 
     // 4. Override GetSummary()
+
+    /// <summary>
+    /// Returns a formatted summary containing feature task details and estimated hours.
+    /// </summary>
     public override string GetSummary()
     {
         return $"[Feature] {FormatBase()} | Est: {EstimatedHours}h";
     }
 
     // 5. Override Clone()
+
+    /// <summary>
+    /// Creates and returns a copy of the feature task, including its estimated hours.
+    /// </summary>
     public override TaskItem Clone()
     {
         return new FeatureTask

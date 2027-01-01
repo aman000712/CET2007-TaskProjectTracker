@@ -21,6 +21,15 @@ public enum TaskState
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "taskType")]
 [JsonDerivedType(typeof(BugTask), "bug")]
 [JsonDerivedType(typeof(FeatureTask), "feature")]
+
+
+/// <summary>
+/// Represents the abstract base class for all tasks in the task tracker.
+/// Provides common task properties and requires derived classes to implement
+/// task summary and cloning functionality.
+/// </summary>
+
+
 public abstract class TaskItem
 {
     public int Id { get; set; }
@@ -33,6 +42,12 @@ public abstract class TaskItem
 
     // Protected constructors
     protected TaskItem() { }
+
+
+    /// <summary>
+    /// Initializes a task with the specified ID, title, due date,
+    /// priority, assignee, and optional description.
+    /// </summary>
 
     protected TaskItem(
         int id,
@@ -59,7 +74,15 @@ public abstract class TaskItem
     }
 
     // Abstract methods
+
+    /// <summary>
+    /// Returns a formatted summary of the task.
+    /// </summary>
     public abstract string GetSummary();
 
+
+    /// <summary>
+    /// Creates and returns a copy of the current task.
+    /// </summary>
     public abstract TaskItem Clone();
 }

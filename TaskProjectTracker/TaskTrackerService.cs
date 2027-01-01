@@ -1,11 +1,19 @@
 
 namespace TaskProjectTracker;
 
+/// <summary>
+/// Provides the main business logic for task management,
+/// including task creation, searching, sorting, status updates,
+/// and report generation.
+/// </summary>
 public class TaskTrackerService
 {
     private readonly ITaskRepository _repository;
     private readonly ActionLogger _logger;
 
+    /// <summary>
+    /// Initializes the task tracker service with a repository and logger.
+    /// </summary>
     public TaskTrackerService(
         ITaskRepository repository,
         ActionLogger logger)
@@ -38,6 +46,10 @@ public class TaskTrackerService
     }
 
     // Create Bug Task
+
+    /// <summary>
+    /// Creates a new bug task with the specified details and severity.
+    /// </summary>
     public TaskItem CreateBugTask(
         string title,
         DateTime dueDate,
@@ -74,6 +86,10 @@ public class TaskTrackerService
     }
 
     // Create Feature Task
+
+    /// <summary>
+    /// Creates a new feature task with the specified estimated hours.
+    /// </summary>
     public TaskItem CreateFeatureTask(
         string title,
         DateTime dueDate,
@@ -110,6 +126,11 @@ public class TaskTrackerService
     }
 
     // Keep old CreateTask for backward compatibility
+
+    /// <summary>
+    /// Creates a feature task with the default estimated duration of one hour.
+    /// Maintains backward compatibility with the original task creation method.
+    /// </summary>
     public TaskItem CreateTask(
         string title,
         DateTime dueDate,
@@ -127,10 +148,20 @@ public class TaskTrackerService
     }
 
     // Find task by ID (repository search)
+
+    /// <summary>
+    /// Finds a task using its unique identifier.
+    /// Returns null if the task does not exist.
+    /// </summary>
     public TaskItem? FindById(int id) =>
         _repository.GetById(id);
 
     // Manual Linear Search
+
+    /// <summary>
+    /// Searches tasks by title, description, or assignee using linear search.
+    /// The search is case-insensitive.
+    /// </summary>
     public IReadOnlyList<TaskItem> SearchTasks(string searchTerm)
     {
         searchTerm = searchTerm?.Trim() ?? "";
@@ -157,6 +188,11 @@ public class TaskTrackerService
     }
 
     // Manual Binary Search by ID
+
+    /// <summary>
+    /// Finds a task by ID using binary search on an ID-sorted collection.
+    /// Returns null if the task does not exist.
+    /// </summary>
     public TaskItem? BinarySearchById(int id)
     {
         List<TaskItem> sorted = _repository.GetAll()
@@ -183,6 +219,10 @@ public class TaskTrackerService
     }
 
     // Update task status
+
+    /// <summary>
+    /// Updates the status of an existing task and records the change.
+    /// </summary>
     public void UpdateStatus(int taskId, TaskState newStatus)
     {
         if (!Enum.IsDefined(newStatus))
@@ -202,6 +242,11 @@ public class TaskTrackerService
     }
 
     // Sort by priority using LINQ
+
+    /// <summary>
+    /// Returns tasks sorted by priority in descending order using LINQ.
+    /// Uses due date as a secondary sorting criterion.
+    /// </summary>
     public IReadOnlyList<TaskItem> SortByPriority() =>
         _repository.GetAll()
             .OrderByDescending(t => t.Priority)
@@ -209,6 +254,11 @@ public class TaskTrackerService
             .ToList();
 
     // Sort by deadline using LINQ
+
+    /// <summary>
+    /// Returns tasks sorted by due date in ascending order using LINQ.
+    /// Uses priority as a secondary sorting criterion.
+    /// </summary>
     public IReadOnlyList<TaskItem> SortByDeadline() =>
         _repository.GetAll()
             .OrderBy(t => t.DueDate)
@@ -216,6 +266,11 @@ public class TaskTrackerService
             .ToList();
 
     // Manual Bubble Sort by Priority
+
+    /// <summary>
+    /// Sorts tasks by priority using the Bubble Sort algorithm.
+    /// Uses due date as a secondary sorting criterion.
+    /// </summary>
     public IReadOnlyList<TaskItem> SortByPriorityBubbleSort()
     {
         List<TaskItem> tasks = _repository.GetAll().ToList();
@@ -245,6 +300,11 @@ public class TaskTrackerService
     }
 
     // Manual Bubble Sort by Deadline
+
+    /// <summary>
+    /// Sorts tasks by due date using the Bubble Sort algorithm.
+    /// Uses priority as a secondary sorting criterion.
+    /// </summary>
     public IReadOnlyList<TaskItem> SortByDeadlineBubbleSort()
     {
         List<TaskItem> tasks = _repository.GetAll().ToList();
@@ -274,6 +334,11 @@ public class TaskTrackerService
     }
 
     // Export task report
+
+    /// <summary>
+    /// Exports overdue and upcoming tasks to a report file.
+    /// Excludes completed tasks from both report sections.
+    /// </summary>
     public string ExportTaskReport(
         string filePath,
         DateTime today,
@@ -338,6 +403,10 @@ public class TaskTrackerService
     }
 
     // Get all tasks
+
+    /// <summary>
+    /// Retrieves all tasks from the repository ordered by ID.
+    /// </summary>
     public IReadOnlyList<TaskItem> GetAllTasks() =>
         _repository.GetAll()
             .OrderBy(t => t.Id)

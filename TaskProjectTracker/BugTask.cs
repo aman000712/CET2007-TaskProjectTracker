@@ -1,6 +1,10 @@
 ﻿
 namespace TaskProjectTracker;
 
+/// <summary>
+/// Represents a bug task with additional severity information.
+/// Inherits common task properties and behaviour from TaskItem.
+/// </summary>
 public class BugTask : TaskItem
 {
     // 1. Property
@@ -10,6 +14,10 @@ public class BugTask : TaskItem
     public BugTask() { }
 
     // 3. Full constructor
+
+    /// <summary>
+    /// Initializes a bug task with the specified details and severity.
+    /// </summary>
     public BugTask(
         int id,
         string title,
@@ -24,12 +32,20 @@ public class BugTask : TaskItem
     }
 
     // 4. Override GetSummary()
+
+    /// <summary>
+    /// Returns a formatted summary containing bug task details and severity.
+    /// </summary>
     public override string GetSummary()
     {
         return $"[Bug] {FormatBase()} | Severity: {Severity}";
     }
 
     // 5. Override Clone()
+
+    /// <summary>
+    /// Creates and returns a copy of the bug task, including its severity.
+    /// </summary>
     public override TaskItem Clone()
     {
         return new BugTask
